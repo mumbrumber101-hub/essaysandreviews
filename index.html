@@ -184,6 +184,43 @@ let currentRoute=readRoute('#contents'),selection={ids:ORDER,label:'Collection o
 function currentState(){return history.state&&history.state.companion?history.state:{companion:true,step:0,y:0,selection:{ids:ORDER,label:'Collection order'}};}
 function saveCurrent(){const state=currentState();history.replaceState({...state,y:window.scrollY,focus:document.activeElement?.id||'',open:[...main.querySelectorAll('details[open]')].map(d=>d.id),selection},'',window.location.href);}
 function titleOf(route){if(route.type==='essay')return RECORDS.get(route.value)?.displayTitle||'Entry';if(route.type==='theme')return THEMES.get(route.value)?.name||'Theme';return ({contents:'Contents',themes:'Themes',index:'Index',chronology:'Chronology',search:'Search',about:'About'})[route.type]||'Companion';}
+function linkGoldPost(route, state) {
+ const links = {
+  'essay/E03': [['p41', 'o65as100']],
+  'essay/E18': [['p254', 'j2zqn91'], ['israel-gow', 'don6d138']],
+  'index/people?person=n122': [['homer','j2zqn91']],
+  'index/people?person=n263': [['virgil','j2zqn91']],
+  'index/people?person=n57': [['curtis','o65as100']],
+  'index/terms?term=g6': [['gold','jrfvv821']]
+ };
+ const key = route.type === 'essay' ? 'essay/' + route.value : route.href.slice(1);
+ for (const [target, paragraph] of links[key] || []) {
+  const passage = main.querySelector('[data-passage="'+target+'"]');
+  const row = target === 'israel-gow'
+   ? [...main.querySelectorAll('.reading li')].find(el => el.textContent.includes('Chesterton heir'))
+   : passage?.closest('li') || main.querySelector('.person-row .person-links, .index-item');
+  if (!row) continue;
+  const link = document.createElement('a');
+  link.textContent = target === 'israel-gow' ? 'Chesterton in “Great Awkward Gold”' : 'Great Awkward Gold';
+  link.href = 'https://www.arriveateasterwine.com/post/egyptian-gold#viewer-' + paragraph;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  link.className = 'utility';
+  link.style.cssText = 'display:block;width:fit-content;margin-top:0.35em;color:#43777B;text-decoration:none;border:0';
+  row.append(link);
+  if (route.params.get('at') === target && !state.y) requestAnimationFrame(() => {
+   if (!row.isConnected) return;
+   row.scrollIntoView({block:'center'});
+   if (passage) {
+    showPassage(target, passage);
+    if (target === 'p254') {
+     const term = dialogContent.querySelector('.source-paragraph');
+     if (term) term.innerHTML = markedParagraph(term.textContent, 'Christ gold');
+    }
+   }
+  });
+ }
+}
 function restoreView(state,newPage){
  if(dialog.open)dialog.close();currentRoute=readRoute(location.hash);selection=state.selection||{ids:ORDER,label:'Collection order'};
  main.innerHTML=renderPage(currentRoute,selection);document.title=titleOf(currentRoute)+' · R. A. Lafferty: Essays and Reviews';
@@ -193,6 +230,7 @@ function restoreView(state,newPage){
  document.querySelectorAll('.primary-nav a').forEach(a=>{if(a.dataset.section===active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
  const q=document.getElementById('global-search');q.value=currentRoute.type==='search'?(currentRoute.params.get('q')||''):'';
  requestAnimationFrame(()=>{const focus=newPage?document.getElementById('page-title'):(state.focus?document.getElementById(state.focus):null);focus?.focus({preventScroll:true});window.scrollTo(0,state.y||0);});
+ linkGoldPost(currentRoute,state);
 }
 function navigate(href,options={}){
  const route=readRoute(href);saveCurrent();const old=currentState();let nextSelection=options.selection||selection;
